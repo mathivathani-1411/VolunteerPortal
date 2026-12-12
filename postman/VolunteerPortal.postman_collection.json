@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Volunteer Portal API",
+    "description": "Complete API collection for the Volunteer Activity & Participation Portal. Import into Postman, set the baseUrl variable, and run the requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Volunteer\",\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+            "description": "Public registration always creates a USER account. Response contains a JWT token - copy it into the 'token' collection variable."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('token', res.token);",
+                  "  console.log('Token saved for role: ' + res.role);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@volunteerportal.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Login as admin (default: admin@volunteerportal.com / admin123) or as a registered user. The test script automatically stores the returned JWT."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Activities",
+      "item": [
+        {
+          "name": "List Activities (public)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/activities", "host": ["{{baseUrl}}"], "path": ["activities"] }
+          }
+        },
+        {
+          "name": "Get Activity By Id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/activities/1", "host": ["{{baseUrl}}"], "path": ["activities", "1"] }
+          }
+        },
+        {
+          "name": "Create Activity (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Neighborhood Tree Planting\",\n  \"description\": \"Plant 50 native saplings along Maple Avenue. Tools and saplings provided.\",\n  \"category\": \"Environment\",\n  \"location\": \"Maple Avenue, North Gate\",\n  \"activityDate\": \"2026-12-20T09:00:00\",\n  \"maxVolunteers\": 30\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/activities", "host": ["{{baseUrl}}"], "path": ["activities"] },
+            "description": "ADMIN only. activityDate is a LocalDateTime in ISO format without timezone."
+          }
+        },
+        {
+          "name": "Update Activity (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Neighborhood Tree Planting (Updated)\",\n  \"description\": \"Plant 50 native saplings along Maple Avenue. Tools and saplings provided. Light refreshments served.\",\n  \"category\": \"Environment\",\n  \"location\": \"Maple Avenue, North Gate\",\n  \"activityDate\": \"2026-12-20T09:00:00\",\n  \"maxVolunteers\": 40\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/activities/1", "host": ["{{baseUrl}}"], "path": ["activities", "1"] }
+          }
+        },
+        {
+          "name": "Delete Activity (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/activities/1", "host": ["{{baseUrl}}"], "path": ["activities", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrations (USER)",
+      "item": [
+        {
+          "name": "Register For Activity",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/registrations/1", "host": ["{{baseUrl}}"], "path": ["registrations", "1"] },
+            "description": "Creates a PENDING registration. Returns 409 if an active registration already exists."
+          }
+        },
+        {
+          "name": "My Registrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/registrations/my", "host": ["{{baseUrl}}"], "path": ["registrations", "my"] }
+          }
+        },
+        {
+          "name": "Cancel Registration",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/registrations/1/cancel", "host": ["{{baseUrl}}"], "path": ["registrations", "1", "cancel"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "All Registrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/registrations", "host": ["{{baseUrl}}"], "path": ["admin", "registrations"] }
+          }
+        },
+        {
+          "name": "Approve Registration",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/registrations/1/approve", "host": ["{{baseUrl}}"], "path": ["admin", "registrations", "1", "approve"] }
+          }
+        },
+        {
+          "name": "Reject Registration",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/registrations/1/reject", "host": ["{{baseUrl}}"], "path": ["admin", "registrations", "1", "reject"] }
+          }
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/dashboard", "host": ["{{baseUrl}}"], "path": ["admin", "dashboard"] },
+            "description": "Returns totalUsers, totalActivities, totalRegistrations, pending/approved/rejected counts and the 5 most recent registrations."
+          }
+        }
+      ]
+    }
+  ]
+}
